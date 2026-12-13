@@ -762,6 +762,29 @@ class TestRequests:
             r = s.get(url)
             assert r.status_code == 200
 
+    @pytest.mark.parametrize("separator", [" = ", "\t=\t", " \t= \t"])
+    def test_DIGEST_AUTH_CHALLENGE_WHITESPACE(self, httpbin, monkeypatch, separator):
+        build_response = HTTPAdapter.build_response
+
+        def spaced_challenge(adapter, request, response):
+            response = build_response(adapter, request, response)
+            challenge = response.headers.get("WWW-Authenticate", "")
+            if challenge.startswith("Digest "):
+                fields = requests.utils.parse_dict_header(challenge[len("Digest ") :])
+                response.headers["WWW-Authenticate"] = "Digest " + ", ".join(
+                    f'{name}{separator}"{value}"' for name, value in fields.items()
+                )
+            return response
+
+        monkeypatch.setattr(HTTPAdapter, "build_response", spaced_challenge)
+        url = httpbin("digest-auth", "auth", "user", "pass")
+        response = requests.get(url, auth=HTTPDigestAuth("user", "pass"))
+
+        assert response.status_code == 200
+        assert [item.status_code for item in response.history] == [401]
+        assert separator in response.history[0].headers["WWW-Authenticate"]
+        assert response.request.headers["Authorization"].startswith("Digest ")
+
     def test_DIGEST_AUTH_RETURNS_COOKIE(self, httpbin):
         for authtype in self.digest_auth_algo:
             url = httpbin("digest-auth", "auth", "user", "pass", authtype)

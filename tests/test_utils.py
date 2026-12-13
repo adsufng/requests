@@ -570,6 +570,20 @@ def test_select_proxies(url, expected, proxies):
     (
         ('foo="is a fish", bar="as well"', {"foo": "is a fish", "bar": "as well"}),
         ("key_without_value", {"key_without_value": None}),
+        ("foo =bar", {"foo": "bar"}),
+        ("foo= bar", {"foo": "bar"}),
+        ("foo = bar", {"foo": "bar"}),
+        ("foo\t=bar", {"foo": "bar"}),
+        ("foo=\tbar", {"foo": "bar"}),
+        ("foo\t=\tbar", {"foo": "bar"}),
+        (
+            'foo \t= \t" is a fish \t", bar = "as well"',
+            {"foo": " is a fish \t", "bar": "as well"},
+        ),
+        (
+            'foo = "a,b=c", empty = "", blank = , key_without_value \t',
+            {"foo": "a,b=c", "empty": "", "blank": "", "key_without_value": None},
+        ),
     ),
 )
 def test_parse_dict_header(value, expected):
