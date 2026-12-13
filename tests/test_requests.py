@@ -1400,6 +1400,55 @@ class TestRequests:
         # make sure one can use items multiple times
         assert list(items) == list(items)
 
+    @pytest.mark.parametrize(
+        "domains, expected",
+        (
+            pytest.param([], False, id="empty"),
+            pytest.param(["example.com"], False, id="single-domain"),
+            pytest.param(
+                ["example.com", "example.com", "example.com"],
+                False,
+                id="repeated-domain",
+            ),
+            pytest.param(
+                ["example.com", "other.example.com"], True, id="distinct-domains"
+            ),
+            pytest.param(
+                ["example.com", "other.example.com", "third.example.com"],
+                True,
+                id="three-distinct-domains",
+            ),
+            pytest.param(
+                ["example.com", "example.com", "other.example.com"],
+                True,
+                id="repeated-then-distinct",
+            ),
+            pytest.param(
+                ["other.example.com", "example.com", "example.com"],
+                True,
+                id="distinct-then-repeated",
+            ),
+            pytest.param([""], False, id="single-empty-domain"),
+            pytest.param(["", ""], False, id="repeated-empty-domain"),
+            pytest.param(["", "example.com"], True, id="empty-then-explicit"),
+            pytest.param(["example.com", ""], True, id="explicit-then-empty"),
+        ),
+    )
+    def test_cookie_multiple_domains(self, domains, expected):
+        jar = requests.cookies.RequestsCookieJar()
+        for index, domain in enumerate(domains):
+            jar.set(f"cookie{index}", "value", domain=domain)
+
+        assert jar.multiple_domains() is expected
+
+    @pytest.mark.parametrize("domain", ("", "example.com"))
+    def test_cookie_multiple_domains_with_different_paths(self, domain):
+        jar = requests.cookies.RequestsCookieJar()
+        jar.set("cookie", "value", domain=domain, path="/")
+        jar.set("cookie", "value", domain=domain, path="/other")
+
+        assert jar.multiple_domains() is False
+
     def test_cookie_duplicate_names_different_domains(self):
         key = "some_cookie"
         value = "some_value"

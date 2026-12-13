@@ -321,12 +321,12 @@ class RequestsCookieJar(CookieJar, MutableMapping[str, str | None]):  # type: ig
 
         :rtype: bool
         """
-        domains: list[str] = []
+        domains: set[str] = set()
         for cookie in iter(self):
-            if cookie.domain is not None and cookie.domain in domains:  # type: ignore[reportUnnecessaryComparison]  # defensive check
+            domains.add(cookie.domain)
+            if len(domains) > 1:
                 return True
-            domains.append(cookie.domain)
-        return False  # there is only one domain in jar
+        return False
 
     def get_dict(
         self, domain: str | None = None, path: str | None = None
